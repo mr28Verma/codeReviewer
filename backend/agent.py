@@ -3,7 +3,7 @@ import joblib
 import pandas as pd
 import ollama
 
-from backend.analyzer import analyze_code
+from analyzer import analyze_code
 
 
 class AiAgent:

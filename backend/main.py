@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from backend.agent import AiAgent
+from agent import AiAgent
 
 app = FastAPI(
     title="AI Code Analyzer",
