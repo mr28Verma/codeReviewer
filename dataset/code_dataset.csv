@@ -1,0 +1,5 @@
+code,label
+"def add(a,b): return a+b",0
+"def add_numbers(x,y): return x+y",1
+"for i in range(5): print(i)",0
+"numbers = [1,2,3]; print(sum(numbers))",1
