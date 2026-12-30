@@ -232,25 +232,6 @@ function App() {
                   </div>
                 ))}
 
-                <h3>Extracted features</h3>
-
-                <table>
-                  <tbody>
-                    {Object.entries(result.features || {}).map(
-                      ([name, value]) => (
-                        <tr key={name}>
-                          <th>{name}</th>
-                          <td>
-                            {typeof value === "object"
-                              ? JSON.stringify(value)
-                              : String(value)}
-                          </td>
-                        </tr>
-                      )
-                    )}
-                  </tbody>
-                </table>
-
                 <h3>AI explanation</h3>
 
                 <div className="markdown">

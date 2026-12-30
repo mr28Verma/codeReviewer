@@ -1,46 +1,58 @@
 
 import ast
+import re
+import keyword
+from collections import Counter
+
 
 def analyze_code(code):
 
     tree = ast.parse(code)
     lines = code.splitlines()
 
-    total_lines = len(lines)
+    functions = []
+    classes = []
+    variables = []
+    function_lengths = []
+    comments = []
+    non_empty_lines = []
 
-    blank_lines = 0
-    comment_lines = 0
-    functions = 0
-    classes = 0
     loops = 0
     conditions = 0
     imports = 0
-    variables = 0
-
-    function_lengths = []
-
-    # Count blank lines and comments
+    returns = 0
+    exceptions = 0
+    decorators = 0
+    comprehensions = 0
+    lambdas = 0
+    boolean_operations = 0
+    nested_blocks = 0
 
     for line in lines:
+        stripped = line.strip()
 
-        if line.strip() == "":
-            blank_lines += 1
+        if not stripped:
+            continue
 
-        if line.strip().startswith("#"):
-            comment_lines += 1
+        non_empty_lines.append(stripped)
 
-    # Analyse code structure
+        if stripped.startswith("#"):
+            comments.append(stripped)
 
     for node in ast.walk(tree):
 
-        if isinstance(node, ast.FunctionDef):
-            functions += 1
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            functions.append(node.name)
             function_lengths.append(
                 node.end_lineno - node.lineno + 1
             )
+            decorators += len(node.decorator_list)
 
         elif isinstance(node, ast.ClassDef):
-            classes += 1
+            classes.append(node.name)
+
+        elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+            variables.append(node.id)
 
         elif isinstance(node, (ast.For, ast.While)):
             loops += 1
@@ -51,41 +63,109 @@ def analyze_code(code):
         elif isinstance(node, (ast.Import, ast.ImportFrom)):
             imports += 1
 
-        elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
-            variables += 1
+        elif isinstance(node, ast.Return):
+            returns += 1
 
-    average_function_length = (
-        sum(function_lengths) / len(function_lengths)
-        if function_lengths else 0
+        elif isinstance(node, (ast.Try, ast.ExceptHandler)):
+            exceptions += 1
+
+        elif isinstance(node, (
+            ast.ListComp,
+            ast.SetComp,
+            ast.DictComp,
+            ast.GeneratorExp
+        )):
+            comprehensions += 1
+
+        elif isinstance(node, ast.Lambda):
+            lambdas += 1
+
+        elif isinstance(node, ast.BoolOp):
+            boolean_operations += 1
+
+        if isinstance(node, (
+            ast.If,
+            ast.For,
+            ast.While,
+            ast.With,
+            ast.Try
+        )):
+            if any(
+                isinstance(child, (
+                    ast.If,
+                    ast.For,
+                    ast.While,
+                    ast.With,
+                    ast.Try
+                ))
+                for child in ast.iter_child_nodes(node)
+            ):
+                nested_blocks += 1
+
+    total_lines = len(lines)
+    blank_lines = sum(1 for line in lines if not line.strip())
+
+    variable_names = [name for name in variables if not keyword.iskeyword(name)]
+    all_names = functions + classes + variable_names
+
+    snake_case = sum(
+        1 for name in all_names
+        if re.fullmatch(r"[a-z][a-z0-9_]*", name)
     )
 
-    result = {
+    camel_case = sum(
+        1 for name in all_names
+        if re.fullmatch(r"[a-z][a-zA-Z0-9]*", name)
+        and re.search(r"[A-Z]", name)
+    )
+
+    single_letter_names = sum(
+        1 for name in all_names if len(name) == 1
+    )
+
+    descriptive_names = sum(
+        1 for name in all_names if len(name) >= 8
+    )
+
+    line_lengths = [len(line) for line in lines if line.strip()]
+
+    duplicate_lines = (
+        sum(count - 1 for count in Counter(non_empty_lines).values()
+            if count > 1)
+    )
+
+    average = lambda values: (
+        sum(values) / len(values) if values else 0
+    )
+
+    return {
         "total_lines": total_lines,
         "blank_lines": blank_lines,
-        "comment_lines": comment_lines,
-        "functions": functions,
-        "classes": classes,
+        "comment_lines": len(comments),
+        "functions": len(functions),
+        "classes": len(classes),
         "loops": loops,
         "conditions": conditions,
         "imports": imports,
-        "variables": variables,
-        "average_function_length": average_function_length
+        "variables": len(variables),
+        "average_function_length": average(function_lengths),
+        "average_function_name_length": average(
+            [len(name) for name in functions]
+        ),
+        "average_variable_name_length": average(
+            [len(name) for name in variable_names]
+        ),
+        "snake_case_names": snake_case,
+        "camel_case_names": camel_case,
+        "single_letter_names": single_letter_names,
+        "descriptive_names": descriptive_names,
+        "return_statements": returns,
+        "exception_handling": exceptions,
+        "decorators": decorators,
+        "comprehensions": comprehensions,
+        "lambda_expressions": lambdas,
+        "boolean_operations": boolean_operations,
+        "nested_blocks": nested_blocks,
+        "average_line_length": average(line_lengths),
+        "duplicate_lines": duplicate_lines
     }
-
-    return result
-
-
-if __name__ == "__main__":
-
-    sample_code = """
-# Calculate total
-
-def calculate_sum(a, b):
-    result = a + b
-    return result
-
-for i in range(5):
-    print(i)
-"""
-
-    print(analyze_code(sample_code))
