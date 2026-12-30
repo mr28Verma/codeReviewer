@@ -11,7 +11,6 @@ from analyzer import analyze_code
 BASE_DIR = Path(__file__).resolve().parent
 MODEL_PATH = BASE_DIR / "models" / "code_detector.pkl"
 
-
 FEATURE_DESCRIPTIONS = {
     "total_lines": "Total number of code lines",
     "blank_lines": "Number of blank lines",
@@ -44,33 +43,24 @@ FEATURE_DESCRIPTIONS = {
 class AiAgent:
 
     def __init__(self):
-
         if not MODEL_PATH.exists():
-            raise FileNotFoundError(
-                f"Model not found: {MODEL_PATH}"
-            )
+            raise FileNotFoundError(f"Model not found: {MODEL_PATH}")
 
         self.model = joblib.load(MODEL_PATH)
-
         print("ML model loaded successfully!")
 
     def analyze(self, code):
-
-        # Extract code features
         features = analyze_code(code)
 
-        # Keep the same feature order used during training
         if hasattr(self.model, "feature_names_in_"):
-            feature_columns = list(self.model.feature_names_in_)
-            input_data = pd.DataFrame(
-                [{name: features[name] for name in feature_columns}]
-            )
+            columns = list(self.model.feature_names_in_)
+            input_data = pd.DataFrame([
+                {name: features[name] for name in columns}
+            ])
         else:
             input_data = pd.DataFrame([features])
 
-        # Predict code authorship
         prediction = self.model.predict(input_data)[0]
-
         probabilities = self.model.predict_proba(input_data)[0]
 
         class_probabilities = dict(
@@ -87,24 +77,15 @@ class AiAgent:
 
         confidence = round(float(max(probabilities)), 4)
 
-        label = (
-            "Human-written"
-            if prediction == 0
-            else "AI-generated"
-        )
+        label = "Human-written" if prediction == 0 else "AI-generated"
 
-        # Get overall feature importance from Random Forest
         feature_analysis = []
 
         if hasattr(self.model, "feature_importances_"):
-
-            importances = self.model.feature_importances_
-
             for name, importance in zip(
                 input_data.columns,
-                importances
+                self.model.feature_importances_
             ):
-
                 feature_analysis.append({
                     "feature": name,
                     "description": FEATURE_DESCRIPTIONS.get(
@@ -114,7 +95,6 @@ class AiAgent:
                     "importance": round(float(importance) * 100, 2)
                 })
 
-        # Sort features by overall model importance
         feature_analysis.sort(
             key=lambda item: item["importance"],
             reverse=True
@@ -122,8 +102,6 @@ class AiAgent:
 
         top_features = feature_analysis[:5]
 
-        # Prepare explanation prompt
-        
         prompt = f"""
 You are CodeOrigin AI.
 
@@ -162,9 +140,7 @@ Rules:
 - Mention that these are model indicators, not proof of authorship.
 """
 
-        # Generate explanation using Ollama
         try:
-
             response = ollama.chat(
                 model="llama3.2:3b",
                 messages=[
@@ -178,7 +154,6 @@ Rules:
             explanation = response["message"]["content"]
 
         except Exception as error:
-
             print("Ollama error:", error)
 
             explanation = (

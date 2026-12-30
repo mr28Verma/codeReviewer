@@ -8,6 +8,7 @@ from pydantic import BaseModel
 
 from agent import AiAgent
 
+
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
@@ -17,16 +18,15 @@ app = FastAPI(
     version="1.0"
 )
 
-# Allow local development and deployed frontend
 allowed_origins = [
     "http://localhost:5173",
-    "http://127.0.0.1:5173",
+    "http://127.0.0.1:5173"
 ]
 
-vercel_url = os.getenv("FRONTEND_URL")
+frontend_url = os.getenv("FRONTEND_URL")
 
-if vercel_url:
-    allowed_origins.append(vercel_url.rstrip("/"))
+if frontend_url:
+    allowed_origins.append(frontend_url.rstrip("/"))
 
 app.add_middleware(
     CORSMiddleware,
@@ -36,7 +36,6 @@ app.add_middleware(
     allow_headers=["*"]
 )
 
-# Initialize AI agent
 agent = AiAgent()
 
 
@@ -46,16 +45,12 @@ class CodeRequest(BaseModel):
 
 @app.get("/")
 def home():
-    return {
-        "message": "Welcome to AI Agent"
-    }
+    return {"message": "Welcome to AI Agent"}
 
 
 @app.get("/health")
 def health():
-    return {
-        "status": "healthy"
-    }
+    return {"status": "healthy"}
 
 
 @app.post("/analyze")

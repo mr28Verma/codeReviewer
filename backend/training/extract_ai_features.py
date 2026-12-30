@@ -1,6 +1,6 @@
-
-from pathlib import Path
 import json
+from pathlib import Path
+
 import pandas as pd
 
 from analyzer import analyze_code
@@ -13,7 +13,6 @@ OUTPUT_FILE = BASE_DIR / "dataset" / "ai_features.csv"
 
 
 def extract_features():
-
     print("Input file:", INPUT_FILE)
 
     if not INPUT_FILE.exists():
@@ -25,9 +24,7 @@ def extract_features():
     print("Extracting AI code features...")
 
     with open(INPUT_FILE, "r", encoding="utf-8") as file:
-
         for line in file:
-
             if not line.strip():
                 continue
 

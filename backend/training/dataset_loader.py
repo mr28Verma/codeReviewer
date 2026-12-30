@@ -1,9 +1,14 @@
+from pathlib import Path
+
 import pandas as pd
 
-def load_dataset():
 
-    dataset = pd.read_csv("dataset/code_dataset.csv")
-    return dataset
+BASE_DIR = Path(__file__).resolve().parent.parent
+DATASET_FILE = BASE_DIR / "dataset" / "code_dataset.csv"
+
+
+def load_dataset():
+    return pd.read_csv(DATASET_FILE)
 
 
 data = load_dataset()

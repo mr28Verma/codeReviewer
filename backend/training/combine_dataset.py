@@ -1,5 +1,5 @@
-
 from pathlib import Path
+
 import pandas as pd
 
 
@@ -12,7 +12,6 @@ OUTPUT_FILE = DATASET_DIR / "features.csv"
 
 
 def combine_datasets():
-
     human_data = pd.read_csv(HUMAN_FILE)
     ai_data = pd.read_csv(AI_FILE)
 
@@ -36,10 +35,8 @@ def combine_datasets():
 
     print("Dataset combined successfully!")
     print("Total samples:", len(combined_data))
-
     print("\nLabel distribution:")
     print(combined_data["label"].value_counts())
-
     print("\nFeatures:", len(combined_data.columns) - 1)
     print("Saved:", OUTPUT_FILE)
 

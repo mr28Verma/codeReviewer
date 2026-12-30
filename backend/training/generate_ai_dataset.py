@@ -1,12 +1,13 @@
-
-import requests
 import json
 import os
 
-url = "http://localhost:11434/api/generate"
-model = "llama3.2:3b"
+import requests
 
-tasks = [
+
+URL = "http://localhost:11434/api/generate"
+MODEL = "llama3.2:3b"
+
+TASKS = [
     "Create a Python calculator using functions.",
     "Implement a stack using a Python class.",
     "Implement a queue using a Python class.",
@@ -29,58 +30,61 @@ tasks = [
     "Create a program to find common elements in two lists."
 ]
 
-output_file = "dataset/raw/ai/samples.jsonl"
-batch_size = 100
+OUTPUT_FILE = "dataset/raw/ai/samples.jsonl"
+BATCH_SIZE = 100
 
-os.makedirs("dataset/raw/ai", exist_ok=True)
 
-print("Generating AI code...")
+def generate_dataset():
+    os.makedirs("dataset/raw/ai", exist_ok=True)
 
-with open(output_file, "a", encoding="utf-8") as file:
+    print("Generating AI code...")
 
-    for i in range(batch_size):
+    with open(OUTPUT_FILE, "a", encoding="utf-8") as file:
+        for i in range(BATCH_SIZE):
+            task = TASKS[i % len(TASKS)]
 
-        task = tasks[i % len(tasks)]
-
-        prompt = (
-            task
-            + f" Variation number {i + 1}. "
-            + "Return only valid Python code without Markdown fences or explanations."
-        )
-
-        try:
-            response = requests.post(
-                url,
-                json={
-                    "model": model,
-                    "prompt": prompt,
-                    "stream": False
-                },
-                timeout=180
+            prompt = (
+                f"{task} Variation number {i + 1}. "
+                "Return only valid Python code without Markdown "
+                "fences or explanations."
             )
 
-            response.raise_for_status()
+            try:
+                response = requests.post(
+                    URL,
+                    json={
+                        "model": MODEL,
+                        "prompt": prompt,
+                        "stream": False
+                    },
+                    timeout=180
+                )
 
-            code = response.json()["response"].strip()
+                response.raise_for_status()
 
-            code = code.replace("```python", "")
-            code = code.replace("```", "").strip()
+                code = response.json()["response"].strip()
+                code = code.replace("```python", "")
+                code = code.replace("```", "").strip()
 
-            if not code:
-                continue
+                if not code:
+                    continue
 
-            record = {
-                "code": code,
-                "prompt": prompt,
-                "model": model
-            }
+                record = {
+                    "code": code,
+                    "prompt": prompt,
+                    "model": MODEL
+                }
 
-            file.write(json.dumps(record) + "\n")
-            file.flush()
+                file.write(json.dumps(record) + "\n")
+                file.flush()
 
-            print(f"Generated sample {i + 1}/{batch_size}")
+                print(f"Generated sample {i + 1}/{BATCH_SIZE}")
 
-        except requests.RequestException as error:
-            print("Generation failed:", error)
+            except requests.RequestException as error:
+                print("Generation failed:", error)
 
-print("Batch generation completed!")
+    print("Batch generation completed!")
+
+
+if __name__ == "__main__":
+    generate_dataset()

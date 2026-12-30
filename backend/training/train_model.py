@@ -1,4 +1,3 @@
-
 from pathlib import Path
 
 import joblib
@@ -21,7 +20,6 @@ MODEL_FILE = MODEL_DIR / "code_detector.pkl"
 
 
 def train_model():
-
     if not DATASET_FILE.exists():
         raise FileNotFoundError("Combined dataset not found.")
 
@@ -65,7 +63,6 @@ def train_model():
     print("\nEvaluating model...")
 
     predictions = model.predict(X_test)
-
     accuracy = accuracy_score(y_test, predictions)
 
     print("\nAccuracy:", round(accuracy * 100, 2), "%")
@@ -88,9 +85,7 @@ def train_model():
     importance = pd.DataFrame({
         "feature": X.columns,
         "importance": model.feature_importances_
-    })
-
-    importance = importance.sort_values(
+    }).sort_values(
         by="importance",
         ascending=False
     )
@@ -98,7 +93,6 @@ def train_model():
     print(importance.to_string(index=False))
 
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
-
     joblib.dump(model, MODEL_FILE)
 
     print("\nModel trained and saved successfully!")

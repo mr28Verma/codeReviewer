@@ -6,7 +6,6 @@ from collections import Counter
 
 
 def analyze_code(code):
-
     tree = ast.parse(code)
     lines = code.splitlines()
 
@@ -31,16 +30,13 @@ def analyze_code(code):
     for line in lines:
         stripped = line.strip()
 
-        if not stripped:
-            continue
+        if stripped:
+            non_empty_lines.append(stripped)
 
-        non_empty_lines.append(stripped)
-
-        if stripped.startswith("#"):
-            comments.append(stripped)
+            if stripped.startswith("#"):
+                comments.append(stripped)
 
     for node in ast.walk(tree):
-
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             functions.append(node.name)
             function_lengths.append(
@@ -103,40 +99,48 @@ def analyze_code(code):
                 nested_blocks += 1
 
     total_lines = len(lines)
-    blank_lines = sum(1 for line in lines if not line.strip())
+    blank_lines = sum(not line.strip() for line in lines)
 
-    variable_names = [name for name in variables if not keyword.iskeyword(name)]
+    variable_names = [
+        name for name in variables
+        if not keyword.iskeyword(name)
+    ]
+
     all_names = functions + classes + variable_names
 
     snake_case = sum(
-        1 for name in all_names
-        if re.fullmatch(r"[a-z][a-z0-9_]*", name)
+        bool(re.fullmatch(r"[a-z][a-z0-9_]*", name))
+        for name in all_names
     )
 
     camel_case = sum(
-        1 for name in all_names
-        if re.fullmatch(r"[a-z][a-zA-Z0-9]*", name)
-        and re.search(r"[A-Z]", name)
+        bool(
+            re.fullmatch(r"[a-z][a-zA-Z0-9]*", name)
+            and re.search(r"[A-Z]", name)
+        )
+        for name in all_names
     )
 
     single_letter_names = sum(
-        1 for name in all_names if len(name) == 1
+        len(name) == 1 for name in all_names
     )
 
     descriptive_names = sum(
-        1 for name in all_names if len(name) >= 8
+        len(name) >= 8 for name in all_names
     )
 
-    line_lengths = [len(line) for line in lines if line.strip()]
+    line_lengths = [
+        len(line) for line in lines if line.strip()
+    ]
 
-    duplicate_lines = (
-        sum(count - 1 for count in Counter(non_empty_lines).values()
-            if count > 1)
+    duplicate_lines = sum(
+        count - 1
+        for count in Counter(non_empty_lines).values()
+        if count > 1
     )
 
-    average = lambda values: (
-        sum(values) / len(values) if values else 0
-    )
+    def average(values):
+        return sum(values) / len(values) if values else 0
 
     return {
         "total_lines": total_lines,

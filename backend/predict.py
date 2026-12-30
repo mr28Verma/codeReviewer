@@ -3,6 +3,7 @@ import pandas as pd
 
 from analyzer import analyze_code
 
+
 model = joblib.load("models/code_detector.pkl")
 
 code = """
@@ -16,7 +17,6 @@ def calculate_total(numbers):
 """
 
 features = analyze_code(code)
-
 input_data = pd.DataFrame([features])
 
 prediction = model.predict(input_data)
